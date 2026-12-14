@@ -1,111 +1,49 @@
 ---
 name: wiggum
-description: Explicitly user-triggered bounded autonomous work as the sole root orchestrator with frozen scope and total repair, retry, and changed-surface budgets. Never self-invoke or run beneath another skill.
+description: Autonomous work toward a frozen definition of done, as the sole root orchestrator. Run only when the user explicitly invokes it; never self-invoke or run beneath another skill.
 ---
 
 # Wiggum
 
-Run only when explicitly invoked. Act as sole root under `change-control`; never run beneath another orchestrator. Freeze scope, risk, expected surface, and budgets. Use two total repair rounds, three attempts for one unchanged failure, and one broad final review.
+Run only when the user explicitly invokes it. Act as the sole root under `change-control`, never beneath another orchestrator. Before work starts, freeze the scope, risk, expected surface, and definition of done.
 
-You perform git operations directly, following the documented approach of the matching workflow. `commit` and `rebase` are user-triggered commands, so follow their procedure rather than invoking them as slash commands. Manage native GitHub stacks with `gh stack`.
+## Definition of done
 
-"Parity" means the work matches a named reference target (for example, a source-of-truth implementation). If no target is given, "done" means every objective of the current plan is complete and independently verified.
-
-## Definition of Done
-
-Exit the loop ONLY when ALL of these hold, with evidence rather than self-assertion:
+Finish when all of these hold, shown with evidence rather than assertion:
 
 - Every planned task or done-criterion is complete.
-- The build and the full test suite pass, and you have shown the passing output.
-- The last work commit has passed a final `fess` audit -- audit it even if the most recent commits were themselves `fess` fixes.
-- No actionable partner observation is outstanding as of the last cleanup cycle. (Partner review does not necessarily drain to empty; you may finish with a note that further, non-blocking observations are deferred.)
-- A standalone branch is rebased cleanly onto its base. A native GitHub stack is
-  cascade-rebased locally by its sole owner with `gh stack rebase`.
-- If a parity target was given, a parity check passes with evidence.
+- The build and the full test suite pass, and you have shown the output.
+- The frozen final candidate has had one final review proportionate to its risk. Use `fess` as a read-only lens when the risk warrants it; do not review after every fix. Repair blocking or coupled findings, rerun the affected checks, and report unrelated findings.
+- A standalone branch is rebased cleanly onto its base; a native GitHub stack is cascade-rebased by its sole owner with `gh stack rebase`.
+- If a parity target (a named reference implementation) was given, a parity check passes.
 
-Never edit the plan or the done-criteria to lower the bar. Never weaken, skip, or delete tests, and never hardcode outputs to satisfy a check -- that is reward hacking, and it defeats the whole loop (see the `fix-all` skill's philosophy). Verification comes from a separate evaluator, not from grading your own work.
+Never lower the bar by editing the plan or done-criteria. Never weaken, skip, or delete tests, and never hardcode outputs to satisfy a check; that hides failures instead of fixing them.
 
-## Stop and escalate
+## Stop and hand back
 
-Autonomy is not stubbornness, and these conditions OVERRIDE the /wiggum directive to keep going -- when one fires, stop and hand back to the human, even mid-loop. Stop and ask when:
+Stop, even mid-loop, and report where you are, what you tried, and what you need when:
 
-- two total repair rounds have been consumed;
-- the same failing signature persists after three attempts without progress;
-- requirements are ambiguous or appear to have changed;
-- a branch or stack rebase conflict cannot be resolved without guessing intent;
-- a stack branch or its remote SHA moved outside the recorded sole owner's
-  actions;
-- a subagent returns unusable output twice, or PAL consensus cannot be reached;
-- an action would be destructive or irreversible -- data loss, force-pushing or submitting shared history, deleting work.
+- repeated attempts make no progress and you have no new hypothesis;
+- a limit the user stated is reached;
+- requirements are ambiguous or appear to have changed, or the work would grow past the frozen scope;
+- a rebase conflict cannot be resolved without guessing intent;
+- a stack branch or its remote SHA moved outside the recorded owner's actions;
+- the next action is destructive or irreversible: data loss, force-pushing or submitting shared history, deleting work.
 
-Report where you are, what you tried, and what you need.
+Report repair counts in the handoff; they are not caps.
 
-## Durable state (survives compaction and fresh sessions)
+## Durable state
 
-Keep three distinct artifacts so work resumes exactly where it left off if the machine dies or the session restarts:
+Keep two artifacts so a fresh session can resume:
 
-1. **Frozen plan / done-criteria** -- the target, written before work. Read-only for the purpose of lowering the bar.
-2. **Handoff document** -- what is done, what remains, how to resume, and the current stop-and-escalate attempt counts. For a native stack, also record its owner, trunk, ordered branches, parent relation, PR number, expected remote SHA, and worktree. Append and trim to keep it current and task-state oriented.
-3. **Running learnings** -- if the `journal` workflow is in use, that append-only, timestamped record of durable learnings is separate from the handoff. Do not conflate the two.
+1. **Frozen plan** -- the target and done-criteria, written before work.
+2. **Handoff** -- what is done, what remains, how to resume, and repair counts. For a native stack, also its owner, trunk, ordered branches, PR numbers, expected remote SHAs, and worktree.
 
-## Refresh after compaction
+After a compaction, re-read this skill, the plan, and the handoff, and confirm the state you are about to build on before new work.
 
-After every context compaction, before any new work: re-read this skill, the frozen plan/target, and the handoff document in full (including the attempt counts); if a journal is kept, re-read its preface plus the recent entries needed to recover the latest learnings. Then run a baseline verification -- build and tests, plus the parity check if a parity target exists -- to confirm the current state before touching anything new. Starting new work on an already-broken base only makes it worse.
+## Working
 
-## The loop
-
-Each iteration:
-
-1. Advance one logical unit of work -- a coherent change that builds and passes. However, if that logic unit is very small, then proceed in larger steps so that commits are not being generated too often -- since that feedback loop takes a lot of time, and doing so too frquently would slow down development unnecessarily.
-2. Commit it in a clean, logical sequence, following the `commit` workflow's approach (you perform the commits directly; `commit` is user-triggered).
-3. Do not audit every commit. After implementation, freeze one candidate and run one risk-appropriate final review, with `fess` as a read-only lens when warranted. Repair only blocking or coupled findings within two rounds and rerun affected checks and concerns.
-4. Check `doc/observations/`; if non-hidden Markdown is present, run `partner-cleanup`, let it make its cleanup commit, then resume.
-5. On cadence (below), bring the work current. Rebase a standalone branch
-   locally. If this session is the recorded sole stack owner, run
-   `gh stack rebase` so every descendant moves with its parent. A non-owner
-   never rebases one stack member independently. Resolve conflicts with the
-   `resolve` workflow. Do not run `gh stack submit`, `gh stack sync`, or push as
-   part of the loop -- rewritten or shared history is terminal and human-gated
-   unless the enclosing workflow explicitly authorizes it.
-6. Repeat until the Definition of Done holds or a stop condition fires.
-
-## Cadence -- by work, not by clock
-
-You cannot track wall-clock time reliably across turns, so anchor cadence to work, not minutes:
-
-- Commit at each completed logical unit.
-- Rebase a standalone branch or cascade-rebase an owned stack before starting a
-  new independent unit, or whenever the base may have moved. Stagger this from
-  commits so a rebase and a commit never collide in the same step.
-
-Do not batch many units into one giant commit, and do not thrash by committing
-or rebasing mid-unit.
-
-## Keep the branch current
-
-Keep a standalone branch rebased on its base as you go. For a native GitHub
-stack, first verify that this session is the recorded sole owner and that every
-remote SHA still matches the handoff, then run `gh stack rebase` across the
-whole chain. If another worktree has a stack branch checked out, or any expected
-SHA differs, stop rather than rewriting around it. This cadence is local only;
-`gh stack submit`, `gh stack sync`, and pushes remain separate, authorized
-operations.
-
-## Parallelize non-interfering work
-
-Use the `parallelize` skill. As coordinator you keep all git and shared-state changes in this session and dispatch only safe, non-interfering work -- research, isolated file generation, the `fess` audit, reviews -- to subagents that write only inside their own namespaces and return artifacts you integrate. Bound fan-out to what you can review (roughly 3-5 at a time), and do not let subagents spawn their own subagents.
-
-## Use Anvil where the host provides it
-
-At loop start -- and again as part of every post-compaction refresh -- check whether the single `anvil` MCP registration is available on this host. Probe an advertised capability appropriate to the backend: `emacs-eval` for Emacs-backed mode, or a typed host/file tool for NeLisp. Dedicated mode advertises typed tools such as `file-batch` under the same `anvil` registration (for example `mcp__anvil__file_batch` in Claude Code); the retired `anvil-tools` sibling must not be required. If Anvil is available, invoke the `anvil` skill once and follow its tool-selection rules for the rest of the loop: progressive-disclosure reads for large files, batched typed edits (`file-batch` / `file-batch-across`) over one-at-a-time writes, the org tools for any org-file work, structured git queries for repo state, and async eval for heavy Emacs-side operations. Anvil's live-session safety rules apply unchanged inside the loop -- in particular the unsaved-buffer check before disk edits.
-
-If the tools are absent, note that once in the handoff document and proceed
-with standard tools. If a probe fails, follow the Anvil skill's bounded
-recovery policy: fall back only for the current operation, then reprobe at the
-next mandatory checkpoint or after ten minutes. Never turn one failed probe
-into a loop-wide Anvil disablement -- Anvil is an amplifier, never a hard
-dependency of the loop.
-
-## Confer via PAL for real decisions
-
-For genuine plans, designs, significant decisions, or critical reviews -- not routine steps -- use PAL MCP to reach consensus with the strongest available reasoning models (currently `gpt-5.5-pro` and `gemini-3.1-pro-preview`). Think deeply, gather the relevant context, and let the consensus shape the plan.
+- Commit coherent units that build and pass; avoid both one giant commit and a commit per trivial step.
+- Before starting a new independent unit, or when the base may have moved, rebase a standalone branch. For a stack you own, first confirm every remote SHA matches the handoff, then run `gh stack rebase`; a non-owner never rebases one stack member alone.
+- Pushing, `gh stack submit`, and `gh stack sync` rewrite or publish shared history; do them only when the user authorizes it.
+- PAL is available for an outside opinion on a significant decision; it is not required.
