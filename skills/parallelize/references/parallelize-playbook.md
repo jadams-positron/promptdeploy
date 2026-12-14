@@ -91,6 +91,6 @@ It touches many files, guaranteeing overlap with the coordinator and merge confl
 - Orchestrator-worker with a single synthesizing lead is a validated pattern; the lead is a deliberate synchronous bottleneck and the sole integrator. (Anthropic, "How we built our multi-agent research system.")
 - The largest single quality lift was a four-part brief with explicit negative scope; vague briefs cause duplicated work and silent gaps. (ibid.)
 - Subagents should write to the filesystem and return lightweight references, not large payloads through the conversation, which loses fidelity. (ibid.)
-- Reviewer and coordinator capacity, not compute, is the real bottleneck; roughly 3-5 concurrent workers is the practical ceiling, past which output piles up unreviewed. (Practitioner consensus; Simon Willison; Firecrawl.)
+- Reviewer and coordinator capacity, not compute, is the real bottleneck; past it, output piles up unreviewed. (Practitioner consensus; Simon Willison; Firecrawl.)
 - Coding parallelizes less than research; mutate tasks create compounding state dependencies, so read-only fan-out is the natural fit, and verifying the end state beats trusting per-subagent self-reports. (Anthropic.)
 - Git worktrees isolate write collisions but not coordination, dependency setup, or merge tracking; the coordinator still owns integration bookkeeping. (Firecrawl.)
